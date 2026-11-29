@@ -75,12 +75,27 @@
     }
 
     .header {
-      background: linear-gradient(180deg, #98D8FF 0%, #BCE6FF 100%);
-      padding: 18px 16px 24px;
+      background: linear-gradient(180deg, #8ED4FF 0%, #BCE6FF 65%, #DDF3FF 100%);
+      padding: 16px 16px 24px;
       border-bottom-left-radius: 32px;
       border-bottom-right-radius: 32px;
       text-align: center;
       box-shadow: 0 4px 12px rgba(174, 226, 255, 0.6);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mascot-wrap {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      margin-bottom: 4px;
+      animation: floatY 3.2s ease-in-out infinite;
+    }
+
+    @keyframes floatY {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-5px); }
     }
 
     .cinnamoroll-badge {
@@ -98,10 +113,10 @@
 
     .mode-switcher {
       display: flex;
-      background: rgba(255, 255, 255, 0.8);
+      background: rgba(255, 255, 255, 0.85);
       border-radius: 99px;
       padding: 4px;
-      margin: 14px auto 0;
+      margin: 12px auto 0;
       width: 84%;
       max-width: 360px;
       border: 2px solid var(--white);
@@ -153,3 +168,404 @@
       align-items: center;
       justify-content: space-between;
       color: var(--primary);
+    }
+
+    .cal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+
+    .cal-nav-btn {
+      background: var(--soft-blue);
+      border: none;
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      color: var(--primary);
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 4px;
+      text-align: center;
+    }
+
+    .cal-weekday {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--gray-text);
+      padding-bottom: 6px;
+    }
+
+    .cal-day {
+      background: #F8FCFF;
+      border-radius: 14px;
+      padding: 6px 2px;
+      min-height: 54px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      position: relative;
+    }
+
+    .cal-day.muted {
+      opacity: 0.35;
+    }
+
+    .cal-day.today {
+      background: var(--cream-yellow);
+      border-color: #FFD166;
+    }
+
+    .cal-day.has-trip {
+      background: var(--sakura-pink);
+    }
+
+    .cal-day.has-life::after {
+      content: '☁️';
+      position: absolute;
+      top: 2px;
+      right: 3px;
+      font-size: 9px;
+    }
+
+    .cal-day.selected {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px var(--primary);
+    }
+
+    .solar-num {
+      font-size: 14px;
+      font-weight: 900;
+    }
+
+    .lunar-text {
+      font-size: 10px;
+      color: var(--gray-text);
+      margin-top: 2px;
+      white-space: nowrap;
+      overflow: hidden;
+      max-width: 100%;
+    }
+
+    .lunar-festival {
+      color: #E05A7A;
+      font-weight: 700;
+    }
+
+    .schedule-section-title {
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--text-blue);
+      margin: 14px 0 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .all-schedule-list {
+      max-height: 360px;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .schedule-item {
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.15s ease;
+    }
+
+    .schedule-item:hover {
+      background: #EEF8FF;
+      transform: translateX(2px);
+    }
+
+    .schedule-item.active-date {
+      background: #FFFDF0;
+      border-left-color: #FFB703;
+    }
+
+    input, select, textarea {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 16px;
+      border: 2px solid #D8F0FF;
+      background: #F9FDFF;
+      font-size: 14px;
+      color: var(--text-blue);
+      margin-bottom: 10px;
+      outline: none;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 82px;
+      line-height: 1.5;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--primary);
+    }
+
+    .mood-picker {
+      display: flex;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .mood-btn {
+      flex: 1;
+      border: 2px solid #D8F0FF;
+      background: #F9FDFF;
+      border-radius: 14px;
+      padding: 7px 2px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-blue);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .mood-btn.active {
+      background: var(--cream-yellow);
+      border-color: #FFD166;
+      transform: translateY(-1px);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 12px;
+      border: none;
+      border-radius: 18px;
+      background: var(--primary-grad);
+      color: white;
+      font-size: 15px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 10px rgba(74, 144, 226, 0.25);
+    }
+
+    .list-item {
+      background: #F7FCFF;
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      border-left: 5px solid var(--primary);
+    }
+
+    .life-card-item {
+      background: #F7FCFF;
+      border-radius: 18px;
+      padding: 12px 14px;
+      margin-bottom: 10px;
+      border-left: 5px solid #FFD166;
+    }
+
+    .life-card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .life-card-body {
+      font-size: 13.5px;
+      line-height: 1.6;
+      white-space: pre-wrap;
+      color: var(--text-blue);
+    }
+
+    .item-sub {
+      font-size: 12px;
+      color: var(--gray-text);
+      margin-top: 2px;
+    }
+
+    .badge {
+      background: var(--cream-yellow);
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 12px;
+      font-weight: 700;
+      color: #8A6D1B;
+      white-space: nowrap;
+    }
+
+    .split-box {
+      background: #FFFDF0;
+      border: 2px dashed #FFE082;
+      border-radius: 18px;
+      padding: 12px;
+      margin-top: 12px;
+    }
+
+    .split-line {
+      font-size: 13px;
+      padding: 4px 0;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .bottom-nav {
+      position: fixed;
+      bottom: 0;
+      width: 100%;
+      max-width: 480px;
+      background: var(--white);
+      display: flex;
+      justify-content: space-around;
+      padding: 10px 0 14px;
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      box-shadow: 0 -4px 15px rgba(174, 226, 255, 0.5);
+      z-index: 10;
+    }
+
+    .nav-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      background: none;
+      border: none;
+      color: var(--gray-text);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .nav-item.active {
+      color: var(--primary);
+    }
+
+    .hidden {
+      display: none;
+    }
+
+    .delete-btn {
+      background: #FFE5EC;
+      color: #E05A7A;
+      border: none;
+      border-radius: 10px;
+      padding: 5px 9px;
+      font-size: 12px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .empty-tip {
+      text-align: center;
+      color: var(--gray-text);
+      font-size: 13px;
+      padding: 10px 0;
+    }
+  </style>
+</head>
+<body>
+
+<div class="app-container calendar-wide" id="app">
+  <div class="header">
+    <!-- 內建飛翔大耳狗＋白雲插畫（純 SVG，永不破圖） -->
+    <div class="mascot-wrap">
+      <svg width="220" height="86" viewBox="0 0 260 100" xmlns="http://www.w3.org/2000/svg">
+        <!-- 左白雲 -->
+        <path d="M24 44 C16 44 12 37 17 31 C16 23 26 18 34 23 C40 17 52 20 53 29 C60 31 60 44 50 44 Z" fill="#FFFFFF" opacity="0.88"/>
+        <!-- 右白雲 -->
+        <path d="M204 34 C197 34 194 28 198 23 C197 16 206 12 213 16 C218 11 228 14 229 21 C235 23 235 34 226 34 Z" fill="#FFFFFF" opacity="0.88"/>
+        <!-- 左長耳 -->
+        <path d="M98 44 C72 34 38 35 28 49 C22 57 34 65 55 61 C74 58 88 53 97 50 Z" fill="#FFFFFF" stroke="#6E8CA8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- 右長耳 -->
+        <path d="M162 44 C188 30 222 25 234 38 C241 46 230 56 208 55 C189 54 174 51 163 49 Z" fill="#FFFFFF" stroke="#6E8CA8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>
+        <!-- 小身體與小手腳 -->
+        <path d="M107 67 C97 71 95 79 104 82 C106 89 114 91 119 86 C125 89 135 89 141 86 C146 91 154 89 156 82 C165 79 163 71 153 67 Z" fill="#FFFFFF" stroke="#6E8CA8" stroke-width="3.2" stroke-linejoin="round"/>
+        <!-- 圓滾滾臉蛋 -->
+        <ellipse cx="130" cy="50" rx="34" ry="24" fill="#FFFFFF" stroke="#6E8CA8" stroke-width="3.2"/>
+        <!-- 藍色眼睛 -->
+        <ellipse cx="114" cy="49" rx="3.4" ry="5.2" fill="#2B95E8"/>
+        <ellipse cx="146" cy="49" rx="3.4" ry="5.2" fill="#2B95E8"/>
+        <!-- 粉紅腮紅 -->
+        <ellipse cx="106" cy="57" rx="6.5" ry="3.8" fill="#FFB3C6" opacity="0.85"/>
+        <ellipse cx="154" cy="57" rx="6.5" ry="3.8" fill="#FFB3C6" opacity="0.85"/>
+        <!-- 可愛 ω 嘴巴 -->
+        <path d="M123 56 Q126.5 61 130 56 Q133.5 61 137 56" fill="none" stroke="#6E8CA8" stroke-width="2.8" stroke-linecap="round"/>
+      </svg>
+    </div>
+
+    <div class="cinnamoroll-badge">
+      <span>☁️</span>
+      <span>大耳狗雲朵手帳</span>
+      <span>☁️</span>
+    </div>
+    <div class="mode-switcher">
+      <button id="btn-mode-family" class="mode-btn active-family" onclick="switchGroup('family')">🏠 家人專屬</button>
+      <button id="btn-mode-friends" class="mode-btn" onclick="switchGroup('friends')">🎈 朋友出遊</button>
+    </div>
+  </div>
+
+  <div class="content">
+    <!-- 行事曆分頁 -->
+    <div id="tab-calendar" class="calendar-layout">
+      <div class="card">
+        <div class="cal-header">
+          <button class="cal-nav-btn" onclick="changeMonth(-1)">◀</button>
+          <div style="text-align:center;">
+            <div id="cal-month-title" style="font-size:18px; font-weight:900;"></div>
+            <div id="cal-lunar-year" style="font-size:12px; color:var(--gray-text);"></div>
+          </div>
+          <button class="cal-nav-btn" onclick="changeMonth(1)">▶</button>
+        </div>
+        <div class="cal-grid">
+          <div class="cal-weekday" style="color:#E05A7A;">日</div>
+          <div class="cal-weekday">一</div>
+          <div class="cal-weekday">二</div>
+          <div class="cal-weekday">三</div>
+          <div class="cal-weekday">四</div>
+          <div class="cal-weekday">五</div>
+          <div class="cal-weekday" style="color:#4A90E2;">六</div>
+        </div>
+        <div id="cal-days" class="cal-grid"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span id="selected-date-label">📅 日期詳情</span>
+          <span class="badge" id="schedule-count-badge">共 0 筆排程</span>
+        </div>
+        <div id="selected-day-detail" style="font-size:14px; line-height:1.7;"></div>
+
+        <div class="schedule-section-title">
+          <span>📋 所有日期排程（<span class="group-label">家人專屬</span>）</span>
+        </div>
+        <div id="all-schedules-list" class="all-schedule-list"></div>
+      </div>
+    </div>
+
+    <!-- 生活紀錄分頁 -->
+    <div id="tab-life" class="hidden">
+      <div class="card">
+        <div class="card-title">📝 寫下生活紀錄（<span class="group-label">家人專屬</span>）</div>
+        <div class="mood-picker" id="mood-picker">
+          <button type="button" class="mood-btn active" data-mood="😊 開心" onclick="selectMood(this)">😊 開心</button>
+          <button type="button" class="mood-btn" data-mood="🥰 幸福" onclick="selectMood(this)">🥰 幸福</button>
+          <button type="button" class="mood-btn" data-mood="☁️ 平靜" onclick="selectMood(this)">☁️ 平靜</button>
+          <button type="button" class="mood-btn" data-mood="😴 累累" onclick="selectMood(this)">😴 累累</button>
+          <button type="button" class="mood-btn" data-mood="🥺 難過" onclick="selectMood(this)">🥺 難過</button>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <input type="date" id="life-date" style="flex:1;">
+          <input type="text" id="life-tag" placeholder="分類（例：日常、美食）" style="flex:1;">
+        </div>
+        <input type="text" id="life-title" placeholder="今天的小標題（例：吃到超好吃的肉桂捲！）">
+        <textarea id="life-content" placeholder="記錄今天發生的事、心情
