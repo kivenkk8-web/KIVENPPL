@@ -568,4 +568,567 @@
           <input type="text" id="life-tag" placeholder="分類（例：日常、美食）" style="flex:1;">
         </div>
         <input type="text" id="life-title" placeholder="今天的小標題（例：吃到超好吃的肉桂捲！）">
-        <textarea id="life-content" placeholder="記錄今天發生的事、心情
+        <textarea id="life-content" placeholder="記錄今天發生的事、心情或想留下的紀念..."></textarea>
+        <button class="btn-primary" onclick="addLifeNote()">☁️ 儲存生活紀錄</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>📖 生活紀錄本</span>
+          <span class="badge" id="life-count-badge">共 0 篇</span>
+        </div>
+        <div id="life-list"></div>
+      </div>
+    </div>
+
+    <!-- 旅遊分頁 -->
+    <div id="tab-trips" class="hidden">
+      <div class="card">
+        <div class="card-title">✈️ 新增旅遊行程（<span class="group-label">家人專屬</span>）</div>
+        <input type="text" id="trip-title" placeholder="行程名稱（例：沖繩親子4日遊）">
+        <div style="display:flex; gap:8px;">
+          <input type="date" id="trip-date">
+          <input type="text" id="trip-time" placeholder="時間（例：09:30）">
+        </div>
+        <input type="text" id="trip-note" placeholder="地點或備註（例：美麗海水族館集合）">
+        <button class="btn-primary" onclick="addTrip()">☁️ 加入旅遊行事曆</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🗺️ 已規劃行程列表</div>
+        <div id="trip-list"></div>
+      </div>
+    </div>
+
+    <!-- 記帳分頁 -->
+    <div id="tab-expenses" class="hidden">
+      <div class="card">
+        <div class="card-title">💰 新增記帳（<span class="group-label">家人專屬</span>）</div>
+        <input type="text" id="exp-title" placeholder="項目名稱（例：晚餐海鮮餐廳）">
+        <div style="display:flex; gap:8px;">
+          <input type="number" id="exp-amount" placeholder="金額（元）" min="1">
+          <select id="exp-payer"></select>
+        </div>
+        <select id="exp-split-mode">
+          <option value="all">全體成員平均分攤</option>
+          <option value="payer-only">僅記錄支出（不需分帳）</option>
+        </select>
+        <button class="btn-primary" onclick="addExpense()">☁️ 儲存記帳</button>
+      </div>
+
+      <div class="card">
+        <div class="card-title">🧾 記帳明細與分帳結算</div>
+        <div id="expense-list"></div>
+        <div id="split-summary" class="split-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <nav class="bottom-nav">
+    <button class="nav-item active" id="nav-calendar" onclick="switchTab('calendar')">
+      <span>🗓️</span>
+      <span>行事曆</span>
+    </button>
+    <button class="nav-item" id="nav-life" onclick="switchTab('life')">
+      <span>📝</span>
+      <span>生活</span>
+    </button>
+    <button class="nav-item" id="nav-trips" onclick="switchTab('trips')">
+      <span>✈️</span>
+      <span>旅遊</span>
+    </button>
+    <button class="nav-item" id="nav-expenses" onclick="switchTab('expenses')">
+      <span>💰</span>
+      <span>記帳</span>
+    </button>
+  </nav>
+</div>
+
+<script>
+  const STORAGE_KEY = 'cinnamoroll_cloud_planner_v2';
+  const LEGACY_KEY = 'cinnamoroll_cloud_planner_v1';
+  const GROUP_MEMBERS = {
+    family: ['爸爸', '媽媽', '我', '家人A'],
+    friends: ['阿Ken', '小美', '阿翔', '我']
+  };
+
+  const now = new Date();
+  let state = loadState();
+  let currentYear = now.getFullYear();
+  let currentMonth = now.getMonth();
+  let selectedDateStr = formatDate(now);
+  let selectedMood = '😊 開心';
+
+  function loadState() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          group: parsed.group || 'family',
+          trips: parsed.trips || { family: [], friends: [] },
+          expenses: parsed.expenses || { family: [], friends: [] },
+          lifeNotes: parsed.lifeNotes || { family: [], friends: [] }
+        };
+      }
+    } catch (e) {}
+    return {
+      group: 'family',
+      trips: { family: [], friends: [] },
+      expenses: { family: [], friends: [] },
+      lifeNotes: { family: [], friends: [] }
+    };
+  }
+
+  function saveState() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  }
+
+  function formatDate(d) {
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function switchGroup(group) {
+    state.group = group;
+    saveState();
+
+    const app = document.getElementById('app');
+    app.classList.toggle('theme-friends', group === 'friends');
+
+    document.getElementById('btn-mode-family').className =
+      'mode-btn' + (group === 'family' ? ' active-family' : '');
+    document.getElementById('btn-mode-friends').className =
+      'mode-btn' + (group === 'friends' ? ' active-friends' : '');
+
+    const labelText = group === 'family' ? '家人專屬' : '朋友出遊';
+    document.querySelectorAll('.group-label').forEach(el => (el.textContent = labelText));
+
+    populatePayers();
+    renderAll();
+  }
+
+  function switchTab(tab) {
+    const app = document.getElementById('app');
+    app.classList.toggle('calendar-wide', tab === 'calendar');
+
+    ['calendar', 'life', 'trips', 'expenses'].forEach(t => {
+      document.getElementById(`tab-${t}`).classList.toggle('hidden', t !== tab);
+      document.getElementById(`nav-${t}`).classList.toggle('active', t === tab);
+    });
+    if (tab === 'trips' && !document.getElementById('trip-date').value) {
+      document.getElementById('trip-date').value = selectedDateStr;
+    }
+    if (tab === 'life' && !document.getElementById('life-date').value) {
+      document.getElementById('life-date').value = selectedDateStr;
+    }
+  }
+
+  function selectMood(btn) {
+    selectedMood = btn.dataset.mood;
+    document.querySelectorAll('.mood-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  function changeMonth(delta) {
+    currentMonth += delta;
+    if (currentMonth < 0) {
+      currentMonth = 11;
+      currentYear -= 1;
+    } else if (currentMonth > 11) {
+      currentMonth = 0;
+      currentYear += 1;
+    }
+    renderCalendar();
+  }
+
+  function getLunarInfo(year, monthIndex, day) {
+    if (typeof Solar === 'undefined') {
+      return { text: '', festival: '', full: '農曆套件載入中' };
+    }
+    const solar = Solar.fromYmd(year, monthIndex + 1, day);
+    const lunar = solar.getLunar();
+    const festivals = [...lunar.getFestivals(), ...solar.getFestivals()];
+    const festivalText = festivals[0] || '';
+    const dayLabel = lunar.getDayInChinese();
+    const monthLabel = lunar.getMonthInChinese();
+    const displaySub = festivalText || (dayLabel === '初一' ? `${monthLabel}月` : dayLabel);
+
+    return {
+      text: displaySub,
+      festival: festivalText,
+      full: `農曆 ${lunar.getYearInGanZhi()}（${lunar.getYearShengXiao()}）年 ${monthLabel}月${dayLabel}` +
+            (festivals.length ? `｜${festivals.join('、')}` : '')
+    };
+  }
+
+  function selectDate(dateStr) {
+    selectedDateStr = dateStr;
+    const [y, m] = dateStr.split('-').map(Number);
+    currentYear = y;
+    currentMonth = m - 1;
+    renderCalendar();
+  }
+
+  function renderCalendar() {
+    const g = state.group;
+    const trips = state.trips[g] || [];
+    const notes = state.lifeNotes[g] || [];
+    const tripDates = new Set(trips.map(t => t.date));
+    const lifeDates = new Set(notes.map(n => n.date));
+
+    document.getElementById('cal-month-title').textContent = `${currentYear}年 ${currentMonth + 1}月`;
+
+    if (typeof Solar !== 'undefined') {
+      const midLunar = Solar.fromYmd(currentYear, currentMonth + 1, 15).getLunar();
+      document.getElementById('cal-lunar-year').textContent =
+        `${midLunar.getYearInGanZhi()}年（${midLunar.getYearShengXiao()}年）`;
+    }
+
+    const firstDayOfWeek = new Date(currentYear, currentMonth, 1).getDay();
+    const daysInMonth = new Date(currentYear, currentMonth + 1, 0).getDate();
+    const prevMonthDays = new Date(currentYear, currentMonth, 0).getDate();
+    const todayStr = formatDate(new Date());
+
+    const container = document.getElementById('cal-days');
+    container.innerHTML = '';
+
+    for (let i = firstDayOfWeek - 1; i >= 0; i--) {
+      const d = prevMonthDays - i;
+      const cell = document.createElement('div');
+      cell.className = 'cal-day muted';
+      cell.innerHTML = `<span class="solar-num">${d}</span>`;
+      container.appendChild(cell);
+    }
+
+    for (let d = 1; d <= daysInMonth; d++) {
+      const dateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+      const lunar = getLunarInfo(currentYear, currentMonth, d);
+      const cell = document.createElement('div');
+      cell.className = 'cal-day';
+      if (dateStr === todayStr) cell.classList.add('today');
+      if (tripDates.has(dateStr)) cell.classList.add('has-trip');
+      if (lifeDates.has(dateStr)) cell.classList.add('has-life');
+      if (dateStr === selectedDateStr) cell.classList.add('selected');
+
+      cell.innerHTML = `
+        <span class="solar-num">${d}</span>
+        <span class="lunar-text ${lunar.festival ? 'lunar-festival' : ''}">${lunar.text}</span>
+      `;
+      cell.onclick = () => {
+        selectedDateStr = dateStr;
+        renderCalendar();
+      };
+      container.appendChild(cell);
+    }
+
+    const totalCells = container.children.length;
+    const remainder = totalCells % 7;
+    if (remainder !== 0) {
+      for (let i = 1; i <= 7 - remainder; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'cal-day muted';
+        cell.innerHTML = `<span class="solar-num">${i}</span>`;
+        container.appendChild(cell);
+      }
+    }
+
+    renderSelectedDayDetail();
+    renderAllSchedules();
+  }
+
+  function renderSelectedDayDetail() {
+    const [y, m, d] = selectedDateStr.split('-').map(Number);
+    const lunar = getLunarInfo(y, m - 1, d);
+    const dayTrips = (state.trips[state.group] || []).filter(t => t.date === selectedDateStr);
+    const dayNotes = (state.lifeNotes[state.group] || []).filter(n => n.date === selectedDateStr);
+
+    document.getElementById('selected-date-label').textContent = `📅 ${selectedDateStr}`;
+    let html = `<div><strong>${lunar.full}</strong></div>`;
+
+    if (dayTrips.length === 0 && dayNotes.length === 0) {
+      html += `<div class="empty-tip">這天還沒有安排行程或生活紀錄喔 ☁️</div>`;
+    } else {
+      html += dayTrips.map(t => `
+        <div class="list-item" style="margin-top:8px;">
+          <div>
+            <div><strong>✈️ ${escapeHtml(t.title)}</strong></div>
+            <div class="item-sub">${t.time ? `時間：${escapeHtml(t.time)} ` : ''}${t.note ? escapeHtml(t.note) : ''}</div>
+          </div>
+          <span class="badge">旅遊行程</span>
+        </div>
+      `).join('');
+
+      html += dayNotes.map(n => `
+        <div class="life-card-item" style="margin-top:8px; margin-bottom:0;">
+          <div class="life-card-header">
+            <strong>📝 ${escapeHtml(n.title)}</strong>
+            <span class="badge">${escapeHtml(n.mood)}</span>
+          </div>
+          <div class="life-card-body">${escapeHtml(n.content)}</div>
+        </div>
+      `).join('');
+    }
+    document.getElementById('selected-day-detail').innerHTML = html;
+  }
+
+  function renderAllSchedules() {
+    const trips = [...(state.trips[state.group] || [])].sort((a, b) => {
+      if (a.date !== b.date) return a.date.localeCompare(b.date);
+      return (a.time || '').localeCompare(b.time || '');
+    });
+
+    document.getElementById('schedule-count-badge').textContent = `共 ${trips.length} 筆排程`;
+    const listEl = document.getElementById('all-schedules-list');
+
+    if (trips.length === 0) {
+      listEl.innerHTML = `<div class="empty-tip">目前這個群組還沒有任何日期排程，可到「旅遊」分頁新增！</div>`;
+      return;
+    }
+
+    listEl.innerHTML = trips.map(t => {
+      const isSelected = t.date === selectedDateStr;
+      return `
+        <div class="list-item schedule-item ${isSelected ? 'active-date' : ''}" onclick="selectDate('${escapeHtml(t.date)}')">
+          <div>
+            <div><strong>${escapeHtml(t.date)}</strong> ${t.time ? `<span class="badge">${escapeHtml(t.time)}</span>` : ''}</div>
+            <div style="margin-top:3px;"><strong>✈️ ${escapeHtml(t.title)}</strong></div>
+            ${t.note ? `<div class="item-sub">📍 ${escapeHtml(t.note)}</div>` : ''}
+          </div>
+          <button class="delete-btn" onclick="event.stopPropagation(); deleteTrip(${t.id})">刪除</button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function addLifeNote() {
+    const date = document.getElementById('life-date').value || selectedDateStr;
+    const tag = document.getElementById('life-tag').value.trim() || '日常';
+    const title = document.getElementById('life-title').value.trim();
+    const content = document.getElementById('life-content').value.trim();
+
+    if (!title && !content) {
+      alert('請輸入生活紀錄的標題或內容！');
+      return;
+    }
+
+    state.lifeNotes[state.group].unshift({
+      id: Date.now(),
+      date,
+      tag,
+      mood: selectedMood,
+      title: title || `${date} 的生活隨筆`,
+      content
+    });
+    saveState();
+
+    document.getElementById('life-tag').value = '';
+    document.getElementById('life-title').value = '';
+    document.getElementById('life-content').value = '';
+    renderCalendar();
+    renderLifeNotes();
+  }
+
+  function deleteLifeNote(id) {
+    state.lifeNotes[state.group] = state.lifeNotes[state.group].filter(n => n.id !== id);
+    saveState();
+    renderCalendar();
+    renderLifeNotes();
+  }
+
+  function renderLifeNotes() {
+    const notes = [...(state.lifeNotes[state.group] || [])].sort((a, b) => b.date.localeCompare(a.date));
+    document.getElementById('life-count-badge').textContent = `共 ${notes.length} 篇`;
+    const listEl = document.getElementById('life-list');
+
+    if (notes.length === 0) {
+      listEl.innerHTML = `<div class="empty-tip">還沒有任何生活紀錄，寫下今天的第一篇雲朵日記吧 ☁️</div>`;
+      return;
+    }
+
+    listEl.innerHTML = notes.map(n => `
+      <div class="life-card-item">
+        <div class="life-card-header">
+          <div>
+            <strong>${escapeHtml(n.title)}</strong>
+            <div class="item-sub">📅 ${escapeHtml(n.date)} ・ 🏷️ ${escapeHtml(n.tag)} ・ ${escapeHtml(n.mood)}</div>
+          </div>
+          <button class="delete-btn" onclick="deleteLifeNote(${n.id})">刪除</button>
+        </div>
+        ${n.content ? `<div class="life-card-body">${escapeHtml(n.content)}</div>` : ''}
+      </div>
+    `).join('');
+  }
+
+  function addTrip() {
+    const title = document.getElementById('trip-title').value.trim();
+    const date = document.getElementById('trip-date').value;
+    const time = document.getElementById('trip-time').value.trim();
+    const note = document.getElementById('trip-note').value.trim();
+
+    if (!title || !date) {
+      alert('請輸入行程名稱與日期！');
+      return;
+    }
+
+    state.trips[state.group].unshift({
+      id: Date.now(),
+      title,
+      date,
+      time,
+      note
+    });
+    saveState();
+
+    document.getElementById('trip-title').value = '';
+    document.getElementById('trip-time').value = '';
+    document.getElementById('trip-note').value = '';
+    renderCalendar();
+    renderTrips();
+  }
+
+  function deleteTrip(id) {
+    state.trips[state.group] = state.trips[state.group].filter(t => t.id !== id);
+    saveState();
+    renderCalendar();
+    renderTrips();
+  }
+
+  function renderTrips() {
+    const trips = [...(state.trips[state.group] || [])].sort((a, b) => a.date.localeCompare(b.date));
+    const listEl = document.getElementById('trip-list');
+
+    if (trips.length === 0) {
+      listEl.innerHTML = `<div class="empty-tip">目前尚無旅遊行程，快新增一筆吧！</div>`;
+      return;
+    }
+
+    listEl.innerHTML = trips.map(t => `
+      <div class="list-item">
+        <div>
+          <div><strong>${escapeHtml(t.title)}</strong></div>
+          <div class="item-sub">📅 ${t.date}${t.time ? ` ・ ⏰ ${escapeHtml(t.time)}` : ''}${t.note ? ` ・ 📍 ${escapeHtml(t.note)}` : ''}</div>
+        </div>
+        <button class="delete-btn" onclick="deleteTrip(${t.id})">刪除</button>
+      </div>
+    `).join('');
+  }
+
+  function populatePayers() {
+    const members = GROUP_MEMBERS[state.group];
+    const select = document.getElementById('exp-payer');
+    select.innerHTML = members.map(m => `<option value="${m}">付款：${m}</option>`).join('');
+  }
+
+  function addExpense() {
+    const title = document.getElementById('exp-title').value.trim();
+    const amount = Number(document.getElementById('exp-amount').value);
+    const payer = document.getElementById('exp-payer').value;
+    const splitMode = document.getElementById('exp-split-mode').value;
+
+    if (!title || !amount || amount <= 0) {
+      alert('請輸入有效的記帳項目與金額！');
+      return;
+    }
+
+    state.expenses[state.group].unshift({
+      id: Date.now(),
+      title,
+      amount,
+      payer,
+      splitMode
+    });
+    saveState();
+
+    document.getElementById('exp-title').value = '';
+    document.getElementById('exp-amount').value = '';
+    renderExpenses();
+  }
+
+  function deleteExpense(id) {
+    state.expenses[state.group] = state.expenses[state.group].filter(e => e.id !== id);
+    saveState();
+    renderExpenses();
+  }
+
+  function renderExpenses() {
+    const expenses = state.expenses[state.group] || [];
+    const members = GROUP_MEMBERS[state.group];
+    const listEl = document.getElementById('expense-list');
+    const summaryEl = document.getElementById('split-summary');
+
+    if (expenses.length === 0) {
+      listEl.innerHTML = `<div class="empty-tip">還沒有記帳紀錄喔 💰</div>`;
+      summaryEl.innerHTML = `<div class="split-line"><span>總支出</span><strong>$0</strong></div>`;
+      return;
+    }
+
+    listEl.innerHTML = expenses.map(e => `
+      <div class="list-item">
+        <div>
+          <div><strong>${escapeHtml(e.title)}</strong></div>
+          <div class="item-sub">${escapeHtml(e.payer)} 先付 ・ ${e.splitMode === 'all' ? '平均分攤' : '僅記錄'}</div>
+        </div>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="badge">$${e.amount.toLocaleString()}</span>
+          <button class="delete-btn" onclick="deleteExpense(${e.id})">刪除</button>
+        </div>
+      </div>
+    `).join('');
+
+    const balance = {};
+    members.forEach(m => (balance[m] = 0));
+
+    let total = 0;
+    expenses.forEach(e => {
+      total += e.amount;
+      if (e.splitMode === 'all') {
+        const share = e.amount / members.length;
+        members.forEach(m => {
+          balance[m] -= share;
+        });
+        if (balance[e.payer] !== undefined) {
+          balance[e.payer] += e.amount;
+        }
+      }
+    });
+
+    const lines = members.map(m => {
+      const val = Math.round(balance[m]);
+      const status = val > 0 ? `應收回 $${val.toLocaleString()}` : val < 0 ? `應付 $${Math.abs(val).toLocaleString()}` : '已結清';
+      const color = val > 0 ? '#2E7D32' : val < 0 ? '#C62828' : '#7A8B99';
+      return `<div class="split-line"><span>${m}</span><strong style="color:${color};">${status}</strong></div>`;
+    }).join('');
+
+    summaryEl.innerHTML = `
+      <div class="split-line" style="border-bottom:1px solid #FFE082; padding-bottom:6px; margin-bottom:6px;">
+        <span><strong>總支出金額</strong></span>
+        <strong>$${total.toLocaleString()}</strong>
+      </div>
+      ${lines}
+    `;
+  }
+
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function renderAll() {
+    renderCalendar();
+    renderLifeNotes();
+    renderTrips();
+    renderExpenses();
+  }
+
+  document.getElementById('trip-date').value = selectedDateStr;
+  document.getElementById('life-date').value = selectedDateStr;
+  switchGroup(state.group || 'family');
+</script>
+</body>
+</html>
